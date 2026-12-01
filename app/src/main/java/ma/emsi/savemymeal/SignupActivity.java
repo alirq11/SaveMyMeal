@@ -1,7 +1,8 @@
+
 /*
  * Projet : SaveMyMeal
  * Fichier : SignupActivity.java
- * Description : Création d'un compte client dans SQLite
+ * Description : Création d'un compte Client ou Restaurant
  * Responsables :
  * - Abdelali Raqioui
  * - Salah Eddine Toubi
@@ -13,6 +14,7 @@ import android.os.Bundle;
 import android.util.Patterns;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.RadioGroup;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -34,10 +36,16 @@ public class SignupActivity extends AppCompatActivity {
         EditText editConfirmPassword =
                 findViewById(R.id.editSignupConfirmPassword);
 
-        Button btnCreateAccount = findViewById(R.id.btnCreateAccount);
+        RadioGroup radioAccountType =
+                findViewById(R.id.radioAccountType);
+
+        Button btnCreateAccount =
+                findViewById(R.id.btnCreateAccount);
+
         Button btnBack = findViewById(R.id.btnSignupBack);
 
         btnCreateAccount.setOnClickListener(view -> {
+
             String name = editName.getText().toString().trim();
             String email = editEmail.getText().toString().trim();
             String password = editPassword.getText().toString();
@@ -46,11 +54,13 @@ public class SignupActivity extends AppCompatActivity {
 
             if (name.isEmpty() || email.isEmpty()
                     || password.isEmpty() || confirmPassword.isEmpty()) {
+
                 Toast.makeText(
                         this,
                         "Remplissez tous les champs",
                         Toast.LENGTH_SHORT
                 ).show();
+
                 return;
             }
 
@@ -73,21 +83,51 @@ public class SignupActivity extends AppCompatActivity {
                 return;
             }
 
-            long result = databaseHelper.creerCompteClient(
-                    name,
-                    email,
-                    password
-            );
+            int selectedId = radioAccountType.getCheckedRadioButtonId();
 
-            if (result != -1) {
+            if (selectedId == -1) {
                 Toast.makeText(
                         this,
-                        "Compte créé. Connectez-vous maintenant.",
+                        "Choisissez un type de compte",
+                        Toast.LENGTH_SHORT
+                ).show();
+                return;
+            }
+
+            long result;
+
+            if (selectedId == R.id.radioRestaurant) {
+
+                result = databaseHelper.creerCompteRestaurant(
+                        name,
+                        email,
+                        password
+                );
+
+            } else {
+
+                result = databaseHelper.creerCompteClient(
+                        name,
+                        email,
+                        password
+                );
+            }
+
+            if (result != -1) {
+
+                Toast.makeText(
+                        this,
+                        "Compte créé avec succès !",
                         Toast.LENGTH_LONG
                 ).show();
+
                 finish();
+
             } else {
-                editEmail.setError("Cette adresse e-mail est déjà utilisée");
+
+                editEmail.setError(
+                        "Cette adresse e-mail est déjà utilisée"
+                );
             }
         });
 
@@ -97,6 +137,7 @@ public class SignupActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+
         if (databaseHelper != null) {
             databaseHelper.close();
         }

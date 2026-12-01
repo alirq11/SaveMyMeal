@@ -41,6 +41,9 @@
         <activity
             android:name=".OrdersActivity"
             android:exported="false" />
+        <activity
+            android:name=".RestaurantDashboardActivity"
+            android:exported="false" />
 
     </application>
 

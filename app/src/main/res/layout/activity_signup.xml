@@ -2,11 +2,12 @@
 <!--
 Projet : SaveMyMeal
 Fichier : activity_signup.xml
-Description : Formulaire de création d'un compte client
+Description : Formulaire de création d'un compte
 Responsables :
 - Abdelali Raqioui
 - Salah Eddine Toubi
 -->
+
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -27,12 +28,42 @@ Responsables :
             android:textStyle="bold"
             android:gravity="center" />
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Type de compte"
+            android:textStyle="bold"
+            android:textSize="16sp" />
+
+        <RadioGroup
+            android:id="@+id/radioAccountType"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/radioClient"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Client"
+                android:checked="true" />
+
+            <RadioButton
+                android:id="@+id/radioRestaurant"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="24dp"
+                android:text="Restaurant" />
+
+        </RadioGroup>
+
         <EditText
             android:id="@+id/editSignupName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:hint="Nom complet"
+            android:layout_marginTop="16dp"
+            android:hint="Nom complet / Nom du restaurant"
             android:inputType="textPersonName" />
 
         <EditText

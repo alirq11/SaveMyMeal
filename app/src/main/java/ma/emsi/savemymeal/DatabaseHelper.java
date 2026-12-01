@@ -1,3 +1,4 @@
+
 /*
  * Projet : SaveMyMeal
  * Fichier : DatabaseHelper.java
@@ -21,23 +22,30 @@ import java.util.ArrayList;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "savemymeal.db";
-    private static final int DATABASE_VERSION = 3;
+    private static final int DATABASE_VERSION = 4;
 
     private static final String TABLE_OFFERS = "offers";
     private static final String TABLE_ORDERS = "orders";
     private static final String TABLE_CLIENTS = "clients";
+    private static final String TABLE_RESTAURANTS = "restaurants";
 
     public DatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
     }
 
+    // ==========================================
+    // 1. CREATION DE LA BASE DE DONNEES
+    // ==========================================
+
     @Override
     public void onCreate(SQLiteDatabase db) {
+
         db.execSQL(
                 "CREATE TABLE offers (" +
                         "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                         "restaurant TEXT NOT NULL, " +
                         "meal TEXT NOT NULL, " +
+                        "restaurant_id INTEGER, " +
                         "old_price INTEGER NOT NULL, " +
                         "new_price INTEGER NOT NULL)"
         );
@@ -54,15 +62,23 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         );
 
         creerTableClients(db);
+        creerTableRestaurants(db);
 
+        // Offres de demonstration
         ajouterOffre(db, "Restaurant Atlas", "Couscous", 35, 18);
         ajouterOffre(db, "Snack Medina", "Sandwich", 30, 15);
         ajouterOffre(db, "Pizzeria Amal", "Pizza", 50, 25);
 
+        // Compte client de demonstration
         ajouterClientDemo(db);
     }
 
+    // ==========================================
+    // 2. TABLE CLIENTS
+    // ==========================================
+
     private void creerTableClients(SQLiteDatabase db) {
+
         db.execSQL(
                 "CREATE TABLE IF NOT EXISTS clients (" +
                         "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
@@ -74,7 +90,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     private void ajouterClientDemo(SQLiteDatabase db) {
+
         ContentValues values = new ContentValues();
+
         values.put("full_name", "Client SaveMyMeal");
         values.put("email", "client@savemymeal.ma");
         values.put("password", "Client123!");
@@ -93,9 +111,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             String email,
             String password
     ) {
+
         SQLiteDatabase db = getWritableDatabase();
 
         ContentValues values = new ContentValues();
+
         values.put("full_name", fullName);
         values.put("email", email);
         values.put("password", password);
@@ -104,11 +124,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         try {
             return db.insertOrThrow(TABLE_CLIENTS, null, values);
         } catch (SQLiteConstraintException e) {
-            return -1; // Email déjà utilisé
+            return -1;
         }
     }
 
-    public boolean authentifierClient(String email, String password) {
+    public boolean authentifierClient(
+            String email,
+            String password
+    ) {
+
         SQLiteDatabase db = getReadableDatabase();
 
         Cursor cursor = db.rawQuery(
@@ -124,6 +148,70 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
     }
 
+    // ==========================================
+    // 3. TABLE RESTAURANTS
+    // ==========================================
+
+    private void creerTableRestaurants(SQLiteDatabase db) {
+
+        db.execSQL(
+                "CREATE TABLE IF NOT EXISTS restaurants (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                        "name TEXT NOT NULL, " +
+                        "email TEXT NOT NULL UNIQUE, " +
+                        "password TEXT NOT NULL)"
+        );
+    }
+
+    public long creerCompteRestaurant(
+            String name,
+            String email,
+            String password
+    ) {
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        ContentValues values = new ContentValues();
+
+        values.put("name", name);
+        values.put("email", email);
+        values.put("password", password);
+
+        try {
+            return db.insertOrThrow(
+                    TABLE_RESTAURANTS,
+                    null,
+                    values
+            );
+        } catch (SQLiteConstraintException e) {
+            return -1;
+        }
+    }
+
+    public boolean authentifierRestaurant(
+            String email,
+            String password
+    ) {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        Cursor cursor = db.rawQuery(
+                "SELECT id FROM " + TABLE_RESTAURANTS +
+                        " WHERE email = ? AND password = ?",
+                new String[]{email, password}
+        );
+
+        try {
+            return cursor.moveToFirst();
+        } finally {
+            cursor.close();
+        }
+    }
+
+    // ==========================================
+    // 4. GESTION DES OFFRES
+    // ==========================================
+
     private void ajouterOffre(
             SQLiteDatabase db,
             String restaurant,
@@ -131,7 +219,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             int oldPrice,
             int newPrice
     ) {
+
         ContentValues values = new ContentValues();
+
         values.put("restaurant", restaurant);
         values.put("meal", meal);
         values.put("old_price", oldPrice);
@@ -140,8 +230,43 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.insert(TABLE_OFFERS, null, values);
     }
 
+    public long ajouterOffreRestaurant(
+            int restaurantId,
+            String restaurantName,
+            String meal,
+            int oldPrice,
+            int newPrice
+    ) {
+
+        if (restaurantId <= 0 ||
+                restaurantName == null ||
+                meal == null ||
+                restaurantName.trim().isEmpty() ||
+                meal.trim().isEmpty() ||
+                oldPrice <= 0 ||
+                newPrice <= 0 ||
+                newPrice >= oldPrice) {
+
+            return -1;
+        }
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        ContentValues values = new ContentValues();
+
+        values.put("restaurant", restaurantName);
+        values.put("meal", meal);
+        values.put("restaurant_id", restaurantId);
+        values.put("old_price", oldPrice);
+        values.put("new_price", newPrice);
+
+        return db.insert(TABLE_OFFERS, null, values);
+    }
+
     public ArrayList<String> getAllOffers() {
+
         ArrayList<String> offers = new ArrayList<>();
+
         SQLiteDatabase db = getReadableDatabase();
 
         Cursor cursor = db.query(
@@ -161,6 +286,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         try {
             while (cursor.moveToNext()) {
+
                 String restaurant = cursor.getString(0);
                 String meal = cursor.getString(1);
                 int oldPrice = cursor.getInt(2);
@@ -178,6 +304,54 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return offers;
     }
 
+    public ArrayList<String> getOffersForRestaurant(int restaurantId) {
+
+        ArrayList<String> offers = new ArrayList<>();
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        Cursor cursor = db.query(
+                TABLE_OFFERS,
+                new String[]{
+                        "id",
+                        "restaurant",
+                        "meal",
+                        "old_price",
+                        "new_price"
+                },
+                "restaurant_id = ?",
+                new String[]{String.valueOf(restaurantId)},
+                null,
+                null,
+                "id DESC"
+        );
+
+        try {
+            while (cursor.moveToNext()) {
+
+                int id = cursor.getInt(0);
+                String restaurant = cursor.getString(1);
+                String meal = cursor.getString(2);
+                int oldPrice = cursor.getInt(3);
+                int newPrice = cursor.getInt(4);
+
+                offers.add(
+                        "Offre #" + id + "\n" +
+                                restaurant + " — " + meal + "\n" +
+                                oldPrice + " DH → " + newPrice + " DH"
+                );
+            }
+        } finally {
+            cursor.close();
+        }
+
+        return offers;
+    }
+
+    // ==========================================
+    // 5. GESTION DES COMMANDES
+    // ==========================================
+
     public long insertOrder(
             String customerName,
             String phone,
@@ -185,9 +359,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             String clientEmail,
             int quantity
     ) {
+
         SQLiteDatabase db = getWritableDatabase();
 
         ContentValues values = new ContentValues();
+
         values.put("customer_name", customerName);
         values.put("phone", phone);
         values.put("offer_text", offerText);
@@ -198,6 +374,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public ArrayList<String> getOrdersForClient(String email) {
+
         ArrayList<String> orders = new ArrayList<>();
 
         if (email == null) {
@@ -215,9 +392,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         try {
             while (cursor.moveToNext()) {
+
                 int id = cursor.getInt(0);
                 String offer = cursor.getString(1);
                 int quantity = cursor.getInt(2);
+
                 String date = cursor.isNull(3)
                         ? "Date inconnue"
                         : cursor.getString(3);
@@ -236,19 +415,79 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return orders;
     }
 
+    // ==========================================
+    // 6. MIGRATION DE LA BASE DE DONNEES
+    // ==========================================
+
+
+    public int getRestaurantIdByEmail(String email) {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        Cursor cursor = db.rawQuery(
+                "SELECT id FROM restaurants WHERE email = ?",
+                new String[]{email}
+        );
+
+        try {
+            if (cursor.moveToFirst()) {
+                return cursor.getInt(0);
+            }
+
+            return -1;
+
+        } finally {
+            cursor.close();
+        }
+    }
+
+    public String getRestaurantNameByEmail(String email) {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        Cursor cursor = db.rawQuery(
+                "SELECT name FROM restaurants WHERE email = ?",
+                new String[]{email}
+        );
+
+        try {
+            if (cursor.moveToFirst()) {
+                return cursor.getString(0);
+            }
+
+            return null;
+
+        } finally {
+            cursor.close();
+        }
+    }
+
+
     @Override
     public void onUpgrade(
             SQLiteDatabase db,
             int oldVersion,
             int newVersion
     ) {
+
         if (oldVersion < 2) {
             creerTableClients(db);
             ajouterClientDemo(db);
         }
 
         if (oldVersion < 3) {
-            db.execSQL("ALTER TABLE orders ADD COLUMN client_email TEXT");
+            db.execSQL(
+                    "ALTER TABLE orders ADD COLUMN client_email TEXT"
+            );
+        }
+
+        if (oldVersion < 4) {
+
+            creerTableRestaurants(db);
+
+            db.execSQL(
+                    "ALTER TABLE offers ADD COLUMN restaurant_id INTEGER"
+            );
         }
     }
 }
