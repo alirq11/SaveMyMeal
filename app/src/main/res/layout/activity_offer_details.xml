@@ -2,45 +2,131 @@
 <!--
 Projet : SaveMyMeal
 Fichier : activity_offer_details.xml
-Description : Détails de l'offre et accès au formulaire de commande
-Responsables :
-- Abdelali Raqioui
-- Salah Eddine Toubi
+Description : Détails de l'offre modernes avec avis et avis clients
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="24dp"
-    android:background="#FFF8F0">
+    android:padding="20dp"
+    android:background="@color/bg_cream">
 
+    <!-- Header avec bouton Favori -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Détail de l'offre"
+            android:textColor="@color/primary_green"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnFavorite"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_button_secondary"
+            android:text="🤍 Favoris"
+            android:textColor="@color/primary_green"
+            android:textSize="13sp"
+            android:paddingHorizontal="12dp"
+            app:backgroundTint="@null" />
+    </LinearLayout>
+
+    <!-- Card de détail de l'offre -->
+    <androidx.cardview.widget.CardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="3dp"
+        app:cardBackgroundColor="@color/white">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/txtOfferDetails"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text_primary"
+                android:textSize="17sp"
+                android:lineSpacingExtra="4dp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginVertical="12dp"
+                android:background="@color/border_color" />
+
+            <TextView
+                android:id="@+id/txtRatingSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="⭐ Aucun avis pour le moment"
+                android:textColor="@color/accent_orange"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+    </androidx.cardview.widget.CardView>
+
+    <!-- Titre avis clients -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Détail de l'offre"
-        android:textColor="#2E7D32"
-        android:textSize="26sp"
+        android:layout_marginTop="16dp"
+        android:text="💬 Avis des clients :"
+        android:textColor="@color/text_primary"
+        android:textSize="16sp"
         android:textStyle="bold" />
 
-    <TextView
-        android:id="@+id/txtOfferDetails"
+    <ListView
+        android:id="@+id/listReviews"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:textColor="#222222"
-        android:textSize="20sp" />
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="6dp"
+        android:divider="@android:color/transparent"
+        android:dividerHeight="8dp" />
 
-    <Button
-        android:id="@+id/btnOrder"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:text="Commander cette offre" />
+        android:orientation="vertical"
+        android:layout_marginTop="12dp">
 
-    <Button
-        android:id="@+id/btnBack"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Retour aux offres" />
+        <Button
+            android:id="@+id/btnOrder"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:background="@drawable/bg_button_primary"
+            android:text="🛒 Commander cette offre"
+            android:textColor="@color/white"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:backgroundTint="@null" />
+
+        <Button
+            android:id="@+id/btnBack"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_button_secondary"
+            android:text="Retour aux offres"
+            android:textColor="@color/primary_green"
+            android:textSize="14sp"
+            app:backgroundTint="@null" />
+    </LinearLayout>
 
 </LinearLayout>

@@ -2,10 +2,7 @@
 <!--
 Projet : SaveMyMeal
 Fichier : activity_main.xml
-Description : Interface d'accueil, offres et commandes du client
-Responsables :
-- Abdelali Raqioui
-- Salah Eddine Toubi
+Description : Interface d'accueil moderne inspirée Food Marketplace
 -->
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -14,90 +11,219 @@ Responsables :
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="20dp"
-    android:background="#FFF8F0"
+    android:padding="16dp"
+    android:background="@color/bg_cream"
     tools:context=".MainActivity">
 
-    <TextView
-        android:id="@+id/txtTitle"
+    <!-- En-tête Header -->
+    <LinearLayout
+        android:id="@+id/layoutHeader"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:text="SaveMyMeal"
-        android:textColor="#2E7D32"
-        android:textSize="28sp"
-        android:textStyle="bold"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent">
 
-    <TextView
-        android:id="@+id/txtSubtitle"
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/txtTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🥗 SaveMyMeal"
+                android:textColor="@color/primary_green"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/txtSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Sauvez de délicieux repas anti-gaspi 🍲"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnNotifications"
+            android:layout_width="wrap_content"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_button_secondary"
+            android:text="🔔"
+            android:textColor="@color/primary_green"
+            android:textSize="14sp"
+            android:paddingHorizontal="14dp"
+            app:backgroundTint="@null" />
+    </LinearLayout>
+
+    <!-- Barre de Recherche Éléganter -->
+    <EditText
+        android:id="@+id/editSearch"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:text="Des repas délicieux à prix réduit"
-        android:textColor="#555555"
-        android:textSize="16sp"
-        app:layout_constraintTop_toBottomOf="@id/txtTitle"
+        android:layout_height="48dp"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_search_bar"
+        android:hint="🔍 Rechercher un plat, resto..."
+        android:inputType="text"
+        android:paddingHorizontal="16dp"
+        android:textSize="14sp"
+        android:textColor="@color/text_primary"
+        app:layout_constraintTop_toBottomOf="@id/layoutHeader"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
+    <!-- Barre de Filtres -->
+    <LinearLayout
+        android:id="@+id/layoutFilters"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="10dp"
+        app:layout_constraintTop_toBottomOf="@id/editSearch"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <Spinner
+            android:id="@+id/spinnerCategory"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_card"
+            android:paddingHorizontal="8dp" />
+
+        <Space
+            android:layout_width="8dp"
+            android:layout_height="wrap_content" />
+
+        <Spinner
+            android:id="@+id/spinnerMaxPrice"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_card"
+            android:paddingHorizontal="8dp" />
+    </LinearLayout>
+
+    <CheckBox
+        android:id="@+id/checkOnlyAvailable"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="⚡ Uniquement en stock"
+        android:textColor="@color/text_primary"
+        android:textSize="13sp"
+        app:layout_constraintTop_toBottomOf="@id/layoutFilters"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- Section Offres -->
     <TextView
         android:id="@+id/txtOffersTitle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:text="Offres disponibles"
-        android:textColor="#222222"
-        android:textSize="20sp"
+        android:layout_marginTop="8dp"
+        android:text="🔥 Offres à découvrir"
+        android:textColor="@color/text_primary"
+        android:textSize="18sp"
         android:textStyle="bold"
-        app:layout_constraintTop_toBottomOf="@id/txtSubtitle"
+        app:layout_constraintTop_toBottomOf="@id/checkOnlyAvailable"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
+    <!-- Liste des Offres (Format Cards) -->
     <ListView
         android:id="@+id/listOffers"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
-        android:divider="#DDDDDD"
-        android:dividerHeight="1dp"
+        android:layout_marginTop="6dp"
+        android:divider="@android:color/transparent"
+        android:dividerHeight="10dp"
         app:layout_constraintTop_toBottomOf="@id/txtOffersTitle"
-        app:layout_constraintBottom_toTopOf="@id/btnMyOrders"
+        app:layout_constraintBottom_toTopOf="@id/layoutActionButtons"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <Button
-        android:id="@+id/btnMyOrders"
+    <!-- Navigation & Action Buttons -->
+    <LinearLayout
+        android:id="@+id/layoutActionButtons"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:text="Mes commandes"
-        app:layout_constraintTop_toBottomOf="@id/listOffers"
-        app:layout_constraintBottom_toTopOf="@id/btnRefresh"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
-
-
-    <Button
-        android:id="@+id/btnRefresh"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="Actualiser les offres"
-        app:layout_constraintTop_toBottomOf="@id/btnMyOrders"
-        app:layout_constraintBottom_toTopOf="@id/btnLogout"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
-    <Button
-        android:id="@+id/btnLogout"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:text="Déconnexion"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="24dp"
-        app:layout_constraintTop_toBottomOf="@id/btnRefresh"
+        android:orientation="vertical"
+        android:layout_marginTop="6dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnFavorites"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_button_secondary"
+                android:text="❤️ Favoris"
+                android:textColor="@color/primary_green"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="@null" />
+
+            <Button
+                android:id="@+id/btnMyOrders"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/bg_button_secondary"
+                android:text="📦 Commandes"
+                android:textColor="@color/primary_green"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="@null" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnRefresh"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_button_secondary"
+                android:text="🔄 Actualiser"
+                android:textColor="@color/primary_green"
+                android:textSize="13sp"
+                app:backgroundTint="@null" />
+
+            <Button
+                android:id="@+id/btnLogout"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/bg_button_secondary"
+                android:text="🚪 Déconnexion"
+                android:textColor="@color/accent_red"
+                android:textSize="13sp"
+                app:backgroundTint="@null" />
+        </LinearLayout>
+
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

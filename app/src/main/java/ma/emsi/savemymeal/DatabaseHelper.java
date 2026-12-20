@@ -12,12 +12,15 @@ import java.util.ArrayList;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "savemymeal.db";
-    private static final int DATABASE_VERSION = 7;
+    private static final int DATABASE_VERSION = 10;
 
     private static final String TABLE_OFFERS = "offers";
     private static final String TABLE_ORDERS = "orders";
     private static final String TABLE_CLIENTS = "clients";
     private static final String TABLE_RESTAURANTS = "restaurants";
+    private static final String TABLE_FAVORITES = "favorites";
+    private static final String TABLE_REVIEWS = "reviews";
+    private static final String TABLE_NOTIFICATIONS = "notifications";
 
     public DatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
@@ -38,7 +41,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                         "restaurant_id INTEGER, " +
                         "old_price INTEGER NOT NULL, " +
                         "new_price INTEGER NOT NULL, " +
-                        "stock INTEGER NOT NULL DEFAULT 10)"
+                        "stock INTEGER NOT NULL DEFAULT 10, " +
+                        "category TEXT DEFAULT 'Général')"
         );
 
         db.execSQL(
@@ -54,18 +58,48 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                         "status TEXT NOT NULL DEFAULT 'EN_ATTENTE')"
         );
 
+        db.execSQL(
+                "CREATE TABLE favorites (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                        "client_email TEXT NOT NULL, " +
+                        "offer_id INTEGER NOT NULL, " +
+                        "UNIQUE(client_email, offer_id))"
+        );
+
+        db.execSQL(
+                "CREATE TABLE reviews (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                        "offer_id INTEGER NOT NULL, " +
+                        "client_email TEXT NOT NULL, " +
+                        "order_id INTEGER NOT NULL UNIQUE, " +
+                        "rating REAL NOT NULL, " +
+                        "comment TEXT, " +
+                        "created_at TEXT DEFAULT CURRENT_TIMESTAMP)"
+        );
+
+        db.execSQL(
+                "CREATE TABLE notifications (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                        "user_email TEXT NOT NULL, " +
+                        "title TEXT NOT NULL, " +
+                        "message TEXT NOT NULL, " +
+                        "created_at TEXT DEFAULT CURRENT_TIMESTAMP, " +
+                        "is_read INTEGER DEFAULT 0)"
+        );
+
         creerTableClients(db);
         creerTableRestaurants(db);
 
-        ajouterOffre(db, "Restaurant Atlas", "Couscous", 35, 18);
-        ajouterOffre(db, "Snack Medina", "Sandwich", 30, 15);
-        ajouterOffre(db, "Pizzeria Amal", "Pizza", 50, 25);
-
         ajouterClientDemo(db);
+        ajouterRestaurantDemo(db);
+
+        ajouterOffre(db, "Restaurant Atlas", "Couscous", 35, 18, "Marocain");
+        ajouterOffre(db, "Snack Medina", "Sandwich", 30, 15, "Fast Food");
+        ajouterOffre(db, "Pizzeria Amal", "Pizza", 50, 25, "Italien");
     }
 
     // ==========================================
-    // 2. TABLE CLIENTS
+    // 2. TABLE CLIENTS ET DEMO
     // ==========================================
 
     private void creerTableClients(SQLiteDatabase db) {
@@ -91,6 +125,21 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         db.insertWithOnConflict(
                 TABLE_CLIENTS,
+                null,
+                values,
+                SQLiteDatabase.CONFLICT_IGNORE
+        );
+    }
+
+    private void ajouterRestaurantDemo(SQLiteDatabase db) {
+        creerTableRestaurants(db);
+        ContentValues values = new ContentValues();
+        values.put("name", "Restaurant Atlas");
+        values.put("email", "restaurant@savemymeal.ma");
+        values.put("password", "Restaurant123!");
+
+        db.insertWithOnConflict(
+                TABLE_RESTAURANTS,
                 null,
                 values,
                 SQLiteDatabase.CONFLICT_IGNORE
@@ -234,16 +283,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             String restaurant,
             String meal,
             int oldPrice,
-            int newPrice
+            int newPrice,
+            String category
     ) {
 
         ContentValues values = new ContentValues();
 
         values.put("restaurant", restaurant);
         values.put("meal", meal);
+        values.put("restaurant_id", 1);
         values.put("old_price", oldPrice);
         values.put("new_price", newPrice);
         values.put("stock", 10);
+        values.put("category", category != null ? category : "Général");
 
         db.insert(TABLE_OFFERS, null, values);
     }
@@ -261,7 +313,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 meal,
                 oldPrice,
                 newPrice,
-                10
+                10,
+                "Général"
         );
     }
 
@@ -272,6 +325,26 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             int oldPrice,
             int newPrice,
             int stock
+    ) {
+        return ajouterOffreRestaurant(
+                restaurantId,
+                restaurantName,
+                meal,
+                oldPrice,
+                newPrice,
+                stock,
+                "Général"
+        );
+    }
+
+    public long ajouterOffreRestaurant(
+            int restaurantId,
+            String restaurantName,
+            String meal,
+            int oldPrice,
+            int newPrice,
+            int stock,
+            String category
     ) {
 
         if (restaurantId <= 0 ||
@@ -294,6 +367,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put("old_price", oldPrice);
         values.put("new_price", newPrice);
         values.put("stock", stock);
+        values.put("category", category != null && !category.trim().isEmpty() ? category.trim() : "Général");
 
         return getWritableDatabase().insert(TABLE_OFFERS, null, values);
     }
@@ -429,6 +503,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         return result > 0;
     }
+
     // ==========================================
     // 6. GESTION DES COMMANDES
     // ==========================================
@@ -460,20 +535,17 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             int offerId
     ) {
 
-        if (customerName == null ||
-                phone == null ||
-                offerText == null ||
+        if (customerName == null || phone == null || offerText == null ||
+                customerName.trim().isEmpty() || phone.trim().isEmpty() ||
                 quantity <= 0) {
             return -1;
         }
 
         SQLiteDatabase db = getWritableDatabase();
-
         db.beginTransaction();
 
         try {
 
-            // Vérifier et diminuer le stock
             if (offerId > 0) {
 
                 int stock = getOfferStock(offerId);
@@ -485,7 +557,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 ContentValues stockValues = new ContentValues();
                 stockValues.put("stock", stock - quantity);
 
-                int updated = db.update(
+                int updatedStock = db.update(
                         TABLE_OFFERS,
                         stockValues,
                         "id = ? AND stock >= ?",
@@ -495,16 +567,16 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                         }
                 );
 
-                if (updated == 0) {
+                if (updatedStock == 0) {
                     return -1;
                 }
             }
 
             ContentValues values = new ContentValues();
 
-            values.put("customer_name", customerName);
-            values.put("phone", phone);
-            values.put("offer_text", offerText);
+            values.put("customer_name", customerName.trim());
+            values.put("phone", phone.trim());
+            values.put("offer_text", offerText.trim());
             values.put("client_email", clientEmail);
             values.put("quantity", quantity);
             values.put("status", "EN_ATTENTE");
@@ -513,15 +585,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 values.put("offer_id", offerId);
             }
 
-            long result = db.insert(TABLE_ORDERS, null, values);
+            long orderId = db.insert(TABLE_ORDERS, null, values);
 
-            if (result == -1) {
+            if (orderId == -1) {
                 return -1;
             }
 
             db.setTransactionSuccessful();
 
-            return result;
+            return orderId;
 
         } finally {
             db.endTransaction();
@@ -637,10 +709,17 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         ContentValues values = new ContentValues();
         values.put("status", status);
 
+        String whereClause;
+        if (status.equals("RECUPEREE")) {
+            whereClause = "id = ? AND (status = 'ACCEPTEE' OR status = 'EN_ATTENTE')";
+        } else {
+            whereClause = "id = ? AND status = 'EN_ATTENTE'";
+        }
+
         int result = getWritableDatabase().update(
                 TABLE_ORDERS,
                 values,
-                "id = ? AND status = 'EN_ATTENTE'",
+                whereClause,
                 new String[]{String.valueOf(orderId)}
         );
 
@@ -677,7 +756,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 String currentStatus = cursor.getString(2);
 
                 // Eviter la restauration multiple
-                if (!"EN_ATTENTE".equals(currentStatus)) {
+                if (!"EN_ATTENTE".equals(currentStatus) && !"ACCEPTEE".equals(currentStatus)) {
                     return false;
                 }
 
@@ -720,7 +799,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             int updatedOrder = db.update(
                     TABLE_ORDERS,
                     orderValues,
-                    "id = ? AND status = 'EN_ATTENTE'",
+                    "id = ? AND (status = 'EN_ATTENTE' OR status = 'ACCEPTEE')",
                     new String[]{String.valueOf(orderId)}
             );
 
@@ -736,6 +815,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             db.endTransaction();
         }
     }
+
     // ==========================================
     // 7. MODIFIER ET SUPPRIMER UNE OFFRE
     // ==========================================
@@ -937,6 +1017,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         if (oldVersion < 4) {
 
             creerTableRestaurants(db);
+            ajouterRestaurantDemo(db);
 
             if (!columnExists(db, TABLE_OFFERS, "restaurant_id")) {
                 db.execSQL(
@@ -968,6 +1049,45 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 );
             }
         }
+
+        if (oldVersion < 9) {
+            if (!columnExists(db, TABLE_OFFERS, "category")) {
+                db.execSQL("ALTER TABLE offers ADD COLUMN category TEXT DEFAULT 'Général'");
+            }
+
+            db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS favorites (" +
+                            "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                            "client_email TEXT NOT NULL, " +
+                            "offer_id INTEGER NOT NULL, " +
+                            "UNIQUE(client_email, offer_id))"
+            );
+
+            db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS reviews (" +
+                            "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                            "offer_id INTEGER NOT NULL, " +
+                            "client_email TEXT NOT NULL, " +
+                            "order_id INTEGER NOT NULL UNIQUE, " +
+                            "rating REAL NOT NULL, " +
+                            "comment TEXT, " +
+                            "created_at TEXT DEFAULT CURRENT_TIMESTAMP)"
+            );
+
+            ajouterRestaurantDemo(db);
+        }
+
+        if (oldVersion < 10) {
+            db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS notifications (" +
+                            "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                            "user_email TEXT NOT NULL, " +
+                            "title TEXT NOT NULL, " +
+                            "message TEXT NOT NULL, " +
+                            "created_at TEXT DEFAULT CURRENT_TIMESTAMP, " +
+                            "is_read INTEGER DEFAULT 0)"
+            );
+        }
     }
 
     // ==========================================
@@ -986,7 +1106,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                         "meal",
                         "old_price",
                         "new_price",
-                        "stock"
+                        "stock",
+                        "category"
                 },
                 "stock > 0",
                 null,
@@ -1004,18 +1125,449 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 int oldPrice = cursor.getInt(3);
                 int newPrice = cursor.getInt(4);
                 int stock = cursor.getInt(5);
+                String category = cursor.getString(6);
 
-                String description =
-                        restaurant + " — " + meal + " — " +
-                                oldPrice + " DH → " + newPrice + " DH" +
-                                "\nStock disponible : " + stock;
-
-                offers.add(new Offer(id, description));
+                offers.add(new Offer(id, restaurant, meal, oldPrice, newPrice, stock, category));
             }
         } finally {
             cursor.close();
         }
 
         return offers;
+    }
+
+    // ==========================================
+    // 10. RECHERCHE ET FILTRAGE DES OFFRES
+    // ==========================================
+
+    public ArrayList<String> getCategories() {
+        ArrayList<String> categories = new ArrayList<>();
+        categories.add("Toutes les catégories");
+
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT DISTINCT category FROM offers WHERE category IS NOT NULL AND category != ''",
+                null
+        );
+
+        try {
+            while (cursor.moveToNext()) {
+                String cat = cursor.getString(0);
+                if (!categories.contains(cat)) {
+                    categories.add(cat);
+                }
+            }
+        } finally {
+            cursor.close();
+        }
+
+        return categories;
+    }
+
+    public ArrayList<Offer> searchAndFilterOffers(
+            String searchQuery,
+            String category,
+            double maxPrice,
+            boolean onlyAvailable
+    ) {
+        ArrayList<Offer> result = new ArrayList<>();
+        StringBuilder queryBuilder = new StringBuilder("SELECT id, restaurant, meal, old_price, new_price, stock, category FROM offers WHERE 1=1 ");
+        ArrayList<String> args = new ArrayList<>();
+
+        if (searchQuery != null && !searchQuery.trim().isEmpty()) {
+            queryBuilder.append("AND (meal LIKE ? OR restaurant LIKE ?) ");
+            String wild = "%" + searchQuery.trim() + "%";
+            args.add(wild);
+            args.add(wild);
+        }
+
+        if (category != null && !category.isEmpty() && !"Toutes les catégories".equalsIgnoreCase(category)) {
+            queryBuilder.append("AND category = ? ");
+            args.add(category);
+        }
+
+        if (maxPrice > 0) {
+            queryBuilder.append("AND new_price <= ? ");
+            args.add(String.valueOf(maxPrice));
+        }
+
+        if (onlyAvailable) {
+            queryBuilder.append("AND stock > 0 ");
+        }
+
+        queryBuilder.append("ORDER BY id ASC");
+
+        Cursor cursor = getReadableDatabase().rawQuery(
+                queryBuilder.toString(),
+                args.toArray(new String[0])
+        );
+
+        try {
+            while (cursor.moveToNext()) {
+                int id = cursor.getInt(0);
+                String restaurant = cursor.getString(1);
+                String meal = cursor.getString(2);
+                int oldPrice = cursor.getInt(3);
+                int newPrice = cursor.getInt(4);
+                int stock = cursor.getInt(5);
+                String cat = cursor.getString(6);
+
+                result.add(new Offer(id, restaurant, meal, oldPrice, newPrice, stock, cat));
+            }
+        } finally {
+            cursor.close();
+        }
+
+        return result;
+    }
+
+    // ==========================================
+    // 11. GESTION DES FAVORIS
+    // ==========================================
+
+    public boolean isFavorite(String clientEmail, int offerId) {
+        if (clientEmail == null || offerId <= 0) return false;
+
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT id FROM favorites WHERE client_email = ? AND offer_id = ?",
+                new String[]{clientEmail, String.valueOf(offerId)}
+        );
+
+        try {
+            return cursor.moveToFirst();
+        } finally {
+            cursor.close();
+        }
+    }
+
+    public boolean toggleFavorite(String clientEmail, int offerId) {
+        if (clientEmail == null || offerId <= 0) return false;
+
+        if (isFavorite(clientEmail, offerId)) {
+            getWritableDatabase().delete(
+                    TABLE_FAVORITES,
+                    "client_email = ? AND offer_id = ?",
+                    new String[]{clientEmail, String.valueOf(offerId)}
+            );
+            return false;
+        } else {
+            ContentValues values = new ContentValues();
+            values.put("client_email", clientEmail);
+            values.put("offer_id", offerId);
+            getWritableDatabase().insertWithOnConflict(
+                    TABLE_FAVORITES,
+                    null,
+                    values,
+                    SQLiteDatabase.CONFLICT_IGNORE
+            );
+            return true;
+        }
+    }
+
+    public ArrayList<Offer> getFavoriteOffers(String clientEmail) {
+        ArrayList<Offer> list = new ArrayList<>();
+        if (clientEmail == null) return list;
+
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT f.id, f.restaurant, f.meal, f.old_price, f.new_price, f.stock, f.category " +
+                        "FROM offers f " +
+                        "INNER JOIN favorites fav ON f.id = fav.offer_id " +
+                        "WHERE fav.client_email = ?",
+                new String[]{clientEmail}
+        );
+
+        try {
+            while (cursor.moveToNext()) {
+                int id = cursor.getInt(0);
+                String restaurant = cursor.getString(1);
+                String meal = cursor.getString(2);
+                int oldPrice = cursor.getInt(3);
+                int newPrice = cursor.getInt(4);
+                int stock = cursor.getInt(5);
+                String category = cursor.getString(6);
+
+                Offer offer = new Offer(id, restaurant, meal, oldPrice, newPrice, stock, category);
+                offer.setFavorite(true);
+                list.add(offer);
+            }
+        } finally {
+            cursor.close();
+        }
+
+        return list;
+    }
+
+    // ==========================================
+    // 12. NOTATION ET AVIS
+    // ==========================================
+
+    public long addReview(int offerId, String clientEmail, int orderId, float rating, String comment) {
+        if (offerId <= 0 || clientEmail == null || orderId <= 0 || rating < 1.0f || rating > 5.0f) {
+            return -1;
+        }
+
+        if (hasReviewedOrder(orderId)) {
+            return -1;
+        }
+
+        ContentValues values = new ContentValues();
+        values.put("offer_id", offerId);
+        values.put("client_email", clientEmail);
+        values.put("order_id", orderId);
+        values.put("rating", rating);
+        values.put("comment", comment != null ? comment.trim() : "");
+
+        try {
+            return getWritableDatabase().insertOrThrow(TABLE_REVIEWS, null, values);
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    public boolean hasReviewedOrder(int orderId) {
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT id FROM reviews WHERE order_id = ?",
+                new String[]{String.valueOf(orderId)}
+        );
+        try {
+            return cursor.moveToFirst();
+        } finally {
+            cursor.close();
+        }
+    }
+
+    public float getOfferAverageRating(int offerId) {
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT AVG(rating) FROM reviews WHERE offer_id = ?",
+                new String[]{String.valueOf(offerId)}
+        );
+
+        try {
+            if (cursor.moveToFirst() && !cursor.isNull(0)) {
+                return cursor.getFloat(0);
+            }
+            return 0.0f;
+        } finally {
+            cursor.close();
+        }
+    }
+
+    public ArrayList<Review> getReviewsForOffer(int offerId) {
+        ArrayList<Review> reviews = new ArrayList<>();
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT id, offer_id, client_email, order_id, rating, comment, created_at " +
+                        "FROM reviews WHERE offer_id = ? ORDER BY id DESC",
+                new String[]{String.valueOf(offerId)}
+        );
+
+        try {
+            while (cursor.moveToNext()) {
+                int id = cursor.getInt(0);
+                int offId = cursor.getInt(1);
+                String email = cursor.getString(2);
+                int orderId = cursor.getInt(3);
+                float rating = cursor.getFloat(4);
+                String comment = cursor.getString(5);
+                String dateAvis = cursor.getString(6);
+
+                reviews.add(new Review(id, offId, email, orderId, rating, comment, dateAvis));
+            }
+        } finally {
+            cursor.close();
+        }
+
+        return reviews;
+    }
+
+    // ==========================================
+    // 13. STATISTIQUES RESTAURANT
+    // ==========================================
+
+    public RestaurantStats getRestaurantStats(int restaurantId) {
+        int totalOrders = 0;
+        int pendingCount = 0;
+        int acceptedCount = 0;
+        int refusedCount = 0;
+        int recoveredCount = 0;
+        double estimatedRevenue = 0.0;
+
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT o.status, o.quantity, f.new_price " +
+                        "FROM orders o " +
+                        "LEFT JOIN offers f ON o.offer_id = f.id " +
+                        "WHERE f.restaurant_id = ?",
+                new String[]{String.valueOf(restaurantId)}
+        );
+
+        try {
+            while (cursor.moveToNext()) {
+                totalOrders++;
+                String status = cursor.getString(0);
+                int quantity = cursor.getInt(1);
+                double unitPrice = cursor.isNull(2) ? 0.0 : cursor.getDouble(2);
+
+                if ("EN_ATTENTE".equalsIgnoreCase(status)) {
+                    pendingCount++;
+                } else if ("ACCEPTEE".equalsIgnoreCase(status)) {
+                    acceptedCount++;
+                } else if ("REFUSEE".equalsIgnoreCase(status)) {
+                    refusedCount++;
+                } else if ("RECUPEREE".equalsIgnoreCase(status)) {
+                    recoveredCount++;
+                    estimatedRevenue += (quantity * unitPrice);
+                }
+            }
+        } finally {
+            cursor.close();
+        }
+
+        return new RestaurantStats(
+                totalOrders,
+                pendingCount,
+                acceptedCount,
+                refusedCount,
+                recoveredCount,
+                estimatedRevenue
+        );
+    }
+
+    // ==========================================
+    // 14. GESTION DES NOTIFICATIONS LOCALES
+    // ==========================================
+
+    public long addNotification(String userEmail, String title, String message) {
+        if (userEmail == null || userEmail.trim().isEmpty() || title == null || message == null) {
+            return -1;
+        }
+
+        ContentValues values = new ContentValues();
+        values.put("user_email", userEmail.trim());
+        values.put("title", title.trim());
+        values.put("message", message.trim());
+        values.put("is_read", 0);
+
+        return getWritableDatabase().insert(TABLE_NOTIFICATIONS, null, values);
+    }
+
+    public ArrayList<NotificationItem> getNotificationsForUser(String userEmail) {
+        ArrayList<NotificationItem> list = new ArrayList<>();
+        if (userEmail == null || userEmail.trim().isEmpty()) return list;
+
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT id, user_email, title, message, created_at, is_read FROM notifications WHERE user_email = ? ORDER BY id DESC",
+                new String[]{userEmail.trim()}
+        );
+
+        try {
+            while (cursor.moveToNext()) {
+                int id = cursor.getInt(0);
+                String email = cursor.getString(1);
+                String title = cursor.getString(2);
+                String msg = cursor.getString(3);
+                String date = cursor.getString(4);
+                boolean isRead = cursor.getInt(5) == 1;
+
+                list.add(new NotificationItem(id, email, title, msg, date, isRead));
+            }
+        } finally {
+            cursor.close();
+        }
+
+        return list;
+    }
+
+    public int getUnreadNotificationCount(String userEmail) {
+        if (userEmail == null || userEmail.trim().isEmpty()) return 0;
+
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT COUNT(*) FROM notifications WHERE user_email = ? AND is_read = 0",
+                new String[]{userEmail.trim()}
+        );
+
+        try {
+            if (cursor.moveToFirst()) {
+                return cursor.getInt(0);
+            }
+            return 0;
+        } finally {
+            cursor.close();
+        }
+    }
+
+    public void markNotificationsAsRead(String userEmail) {
+        if (userEmail == null || userEmail.trim().isEmpty()) return;
+
+        ContentValues values = new ContentValues();
+        values.put("is_read", 1);
+
+        getWritableDatabase().update(
+                TABLE_NOTIFICATIONS,
+                values,
+                "user_email = ?",
+                new String[]{userEmail.trim()}
+        );
+    }
+
+    // ==========================================
+    // 15. HELPER QUERIES FOR NOTIFICATIONS & OFFERS
+    // ==========================================
+
+    public String getClientEmailForOrder(int orderId) {
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT client_email FROM orders WHERE id = ?",
+                new String[]{String.valueOf(orderId)}
+        );
+        try {
+            if (cursor.moveToFirst()) {
+                return cursor.getString(0);
+            }
+            return null;
+        } finally {
+            cursor.close();
+        }
+    }
+
+    public String getOfferNameForOrder(int orderId) {
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT offer_text FROM orders WHERE id = ?",
+                new String[]{String.valueOf(orderId)}
+        );
+        try {
+            if (cursor.moveToFirst()) {
+                return cursor.getString(0);
+            }
+            return "Offre";
+        } finally {
+            cursor.close();
+        }
+    }
+
+    public int getOfferIdForOrder(int orderId) {
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT offer_id FROM orders WHERE id = ?",
+                new String[]{String.valueOf(orderId)}
+        );
+        try {
+            if (cursor.moveToFirst() && !cursor.isNull(0)) {
+                return cursor.getInt(0);
+            }
+            return -1;
+        } finally {
+            cursor.close();
+        }
+    }
+
+    public String getRestaurantEmailForOffer(int offerId) {
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT r.email FROM restaurants r INNER JOIN offers f ON r.id = f.restaurant_id WHERE f.id = ?",
+                new String[]{String.valueOf(offerId)}
+        );
+        try {
+            if (cursor.moveToFirst()) {
+                return cursor.getString(0);
+            }
+            return "restaurant@savemymeal.ma";
+        } finally {
+            cursor.close();
+        }
     }
 }

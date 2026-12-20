@@ -177,6 +177,9 @@ public class OrderActivity extends AppCompatActivity {
 
                 availableStock -= quantity;
 
+                String restaurantEmail = databaseHelper.getRestaurantEmailForOffer(offerId);
+                NotificationHelper.notifyRestaurantNewOrder(this, databaseHelper, restaurantEmail, name, offer);
+
                 new AlertDialog.Builder(this)
                         .setTitle("Commande enregistrée")
                         .setMessage(
