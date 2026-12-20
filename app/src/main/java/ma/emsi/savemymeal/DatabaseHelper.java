@@ -248,7 +248,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.insert(TABLE_OFFERS, null, values);
     }
 
-    // Ajouter une offre avec stock
     public long ajouterOffreRestaurant(
             int restaurantId,
             String restaurantName,
@@ -430,7 +429,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         return result > 0;
     }
-
     // ==========================================
     // 6. GESTION DES COMMANDES
     // ==========================================
@@ -614,6 +612,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return orders;
     }
 
+    // ==========================================
+    // MODIFIER LE STATUT D'UNE COMMANDE
+    // ==========================================
+
     public boolean updateOrderStatus(int orderId, String status) {
 
         if (orderId <= 0 || status == null) {
@@ -627,19 +629,113 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             return false;
         }
 
+        // Refus : restaurer le stock automatiquement
+        if (status.equals("REFUSEE")) {
+            return refuserCommande(orderId);
+        }
+
         ContentValues values = new ContentValues();
         values.put("status", status);
 
         int result = getWritableDatabase().update(
                 TABLE_ORDERS,
                 values,
-                "id = ?",
+                "id = ? AND status = 'EN_ATTENTE'",
                 new String[]{String.valueOf(orderId)}
         );
 
         return result > 0;
     }
 
+    // ==========================================
+    // REFUSER COMMANDE ET RESTAURER LE STOCK
+    // ==========================================
+
+    private boolean refuserCommande(int orderId) {
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        db.beginTransaction();
+
+        try {
+
+            int offerId;
+            int quantity;
+
+            Cursor cursor = db.rawQuery(
+                    "SELECT offer_id, quantity, status " +
+                            "FROM orders WHERE id = ?",
+                    new String[]{String.valueOf(orderId)}
+            );
+
+            try {
+
+                if (!cursor.moveToFirst()) {
+                    return false;
+                }
+
+                String currentStatus = cursor.getString(2);
+
+                // Eviter la restauration multiple
+                if (!"EN_ATTENTE".equals(currentStatus)) {
+                    return false;
+                }
+
+                offerId = cursor.isNull(0)
+                        ? -1
+                        : cursor.getInt(0);
+
+                quantity = cursor.getInt(1);
+
+            } finally {
+                cursor.close();
+            }
+
+            // Restaurer le stock si l'offre existe
+            if (offerId > 0) {
+
+                Cursor offerCursor = db.rawQuery(
+                        "SELECT id FROM offers WHERE id = ?",
+                        new String[]{String.valueOf(offerId)}
+                );
+
+                try {
+                    if (!offerCursor.moveToFirst()) {
+                        return false;
+                    }
+                } finally {
+                    offerCursor.close();
+                }
+
+                db.execSQL(
+                        "UPDATE offers SET stock = stock + ? WHERE id = ?",
+                        new Object[]{quantity, offerId}
+                );
+            }
+
+            // Changer le statut de la commande
+            ContentValues orderValues = new ContentValues();
+            orderValues.put("status", "REFUSEE");
+
+            int updatedOrder = db.update(
+                    TABLE_ORDERS,
+                    orderValues,
+                    "id = ? AND status = 'EN_ATTENTE'",
+                    new String[]{String.valueOf(orderId)}
+            );
+
+            if (updatedOrder == 0) {
+                return false;
+            }
+
+            db.setTransactionSuccessful();
+
+            return true;
+
+        } finally {
+            db.endTransaction();
+        }
+    }
     // ==========================================
     // 7. MODIFIER ET SUPPRIMER UNE OFFRE
     // ==========================================
@@ -673,7 +769,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                         String.valueOf(cursor.getInt(3))
                 };
             }
+
             return null;
+
         } finally {
             cursor.close();
         }
