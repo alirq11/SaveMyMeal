@@ -141,11 +141,7 @@ public class RestaurantDashboardActivity extends AppCompatActivity {
         listOffers.setDivider(null);
         listOffers.setDividerHeight(10);
         offers = new ArrayList<>();
-        offersAdapter = new ArrayAdapter<>(
-                this,
-                android.R.layout.simple_list_item_1,
-                offers
-        );
+        offersAdapter = new RestaurantOfferAdapter(this, offers);
         listOffers.setAdapter(offersAdapter);
 
         // Section commandes
@@ -169,11 +165,7 @@ public class RestaurantDashboardActivity extends AppCompatActivity {
         listOrders.setDivider(null);
         listOrders.setDividerHeight(10);
         orders = new ArrayList<>();
-        ordersAdapter = new ArrayAdapter<>(
-                this,
-                android.R.layout.simple_list_item_1,
-                orders
-        );
+        ordersAdapter = new RestaurantOrderAdapter(this, orders);
         listOrders.setAdapter(ordersAdapter);
 
         // Assemblage

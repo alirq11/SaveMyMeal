@@ -58,10 +58,11 @@ public class FavoritesActivity extends AppCompatActivity {
             listFavorites.setVisibility(View.VISIBLE);
             txtNoFavorites.setVisibility(View.GONE);
 
-            ArrayAdapter<Offer> adapter = new ArrayAdapter<>(
+            ClientOfferAdapter adapter = new ClientOfferAdapter(
                     this,
-                    android.R.layout.simple_list_item_1,
-                    favoriteOffers
+                    favoriteOffers,
+                    databaseHelper,
+                    clientEmail
             );
             listFavorites.setAdapter(adapter);
         }

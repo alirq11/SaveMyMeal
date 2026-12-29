@@ -58,11 +58,7 @@ public class NotificationsActivity extends AppCompatActivity {
             listNotifications.setVisibility(View.VISIBLE);
             txtNoNotifications.setVisibility(View.GONE);
 
-            ArrayAdapter<NotificationItem> adapter = new ArrayAdapter<>(
-                    this,
-                    android.R.layout.simple_list_item_1,
-                    notifications
-            );
+            NotificationAdapter adapter = new NotificationAdapter(this, notifications);
             listNotifications.setAdapter(adapter);
         }
     }

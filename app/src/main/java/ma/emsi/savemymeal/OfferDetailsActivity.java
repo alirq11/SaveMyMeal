@@ -1,5 +1,4 @@
 package ma.emsi.savemymeal;
-
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.ArrayAdapter;
@@ -118,11 +117,7 @@ public class OfferDetailsActivity extends AppCompatActivity {
             txtRatingSummary.setText("⭐ Note moyenne : " + avgFormatted + " / 5 (" + reviews.size() + " avis)");
         }
 
-        ArrayAdapter<Review> adapter = new ArrayAdapter<>(
-                this,
-                android.R.layout.simple_list_item_1,
-                reviews
-        );
+        ReviewAdapter adapter = new ReviewAdapter(this, reviews);
         listReviews.setAdapter(adapter);
     }
 

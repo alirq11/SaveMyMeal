@@ -65,12 +65,8 @@ public class OrdersActivity extends AppCompatActivity {
             listOrders.setVisibility(View.VISIBLE);
             txtNoOrders.setVisibility(View.GONE);
 
-            adapter = new ArrayAdapter<>(
-                    this,
-                    android.R.layout.simple_list_item_1,
-                    orders
-            );
-            listOrders.setAdapter(adapter);
+            ClientOrderAdapter customAdapter = new ClientOrderAdapter(this, orders);
+            listOrders.setAdapter(customAdapter);
         }
     }
 

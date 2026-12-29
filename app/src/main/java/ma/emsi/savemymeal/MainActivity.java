@@ -241,10 +241,11 @@ public class MainActivity extends AppCompatActivity {
 
         offers = databaseHelper.searchAndFilterOffers(query, selectedCategory, maxPrice, onlyAvailable);
 
-        ArrayAdapter<Offer> adapter = new ArrayAdapter<>(
+        ClientOfferAdapter adapter = new ClientOfferAdapter(
                 this,
-                android.R.layout.simple_list_item_1,
-                offers
+                offers,
+                databaseHelper,
+                clientEmail
         );
         listOffers.setAdapter(adapter);
     }

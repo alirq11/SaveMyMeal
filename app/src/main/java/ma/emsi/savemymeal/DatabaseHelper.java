@@ -428,7 +428,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                         "new_price",
                         "stock"
                 },
-                "restaurant_id = ?",
+                "restaurant_id = ? AND stock > 0",
                 new String[]{String.valueOf(restaurantId)},
                 null,
                 null,
@@ -940,24 +940,36 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "1"
         );
 
+        boolean hasOrders = false;
         try {
             if (cursor.moveToFirst()) {
-                return false;
+                hasOrders = true;
             }
         } finally {
             cursor.close();
         }
 
-        int result = db.delete(
-                TABLE_OFFERS,
-                "id = ? AND restaurant_id = ?",
-                new String[]{
-                        String.valueOf(offerId),
-                        String.valueOf(restaurantId)
-                }
-        );
-
-        return result > 0;
+        if (hasOrders) {
+            ContentValues values = new ContentValues();
+            values.put("stock", 0);
+            int updated = db.update(
+                    TABLE_OFFERS,
+                    values,
+                    "id = ? AND restaurant_id = ?",
+                    new String[]{String.valueOf(offerId), String.valueOf(restaurantId)}
+            );
+            return updated > 0;
+        } else {
+            int result = db.delete(
+                    TABLE_OFFERS,
+                    "id = ? AND restaurant_id = ?",
+                    new String[]{
+                            String.valueOf(offerId),
+                            String.valueOf(restaurantId)
+                    }
+            );
+            return result > 0;
+        }
     }
 
     // ==========================================
@@ -1145,7 +1157,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         categories.add("Toutes les catégories");
 
         Cursor cursor = getReadableDatabase().rawQuery(
-                "SELECT DISTINCT category FROM offers WHERE category IS NOT NULL AND category != ''",
+                "SELECT DISTINCT category FROM offers WHERE category IS NOT NULL AND category != '' AND stock > 0",
                 null
         );
 
@@ -1170,7 +1182,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             boolean onlyAvailable
     ) {
         ArrayList<Offer> result = new ArrayList<>();
-        StringBuilder queryBuilder = new StringBuilder("SELECT id, restaurant, meal, old_price, new_price, stock, category FROM offers WHERE 1=1 ");
+        StringBuilder queryBuilder = new StringBuilder("SELECT id, restaurant, meal, old_price, new_price, stock, category FROM offers WHERE stock > 0 ");
         ArrayList<String> args = new ArrayList<>();
 
         if (searchQuery != null && !searchQuery.trim().isEmpty()) {
@@ -1271,7 +1283,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "SELECT f.id, f.restaurant, f.meal, f.old_price, f.new_price, f.stock, f.category " +
                         "FROM offers f " +
                         "INNER JOIN favorites fav ON f.id = fav.offer_id " +
-                        "WHERE fav.client_email = ?",
+                        "WHERE fav.client_email = ? AND f.stock > 0",
                 new String[]{clientEmail}
         );
 
